@@ -2,14 +2,14 @@ import streamlit as st
 import pickle
 import re
 
-# 1. Page Configuration (Must be the absolute first Streamlit command)
+# 1. Page Configuration
 st.set_page_config(page_title="Spam Classifier", page_icon="📧")
 
 st.title("📧 Email Spam Detection System")
 st.write("Analyze text messages for spam patterns using machine learning.")
 st.markdown("---")
 
-# 2. Direct File Loading (No caching decorators to prevent Python 3.13 hangs)
+# 2. Direct File Loading
 try:
     with open('SpamClassifier.pkl', 'rb') as f:
         artifacts = pickle.load(f)
@@ -36,11 +36,20 @@ if st.button("Analyze Email", type="primary"):
         # Run inference pipeline
         cleaned = clean_custom_text(email_input)
         vectorized = vectorizer.transform([cleaned])
-        prediction = model.predict(vectorized)[0]
         
-        # Display explicit container boxes
+        # Get binary prediction and probability matrix
+        prediction = model.predict(vectorized)[0]
+        probabilities = model.predict_proba(vectorized)[0] # [prob_ham, prob_spam]
+        
         st.subheader("Analysis Result:")
+        
         if prediction == 1:
-            st.error("🚨 WARNING: This email is classified as SPAM.")
+            confidence = probabilities[1] * 100
+            st.error(f"🚨 WARNING: This email is classified as SPAM.")
+            st.metric(label="Model Confidence", value=f"{confidence:.2f}%")
+            st.progress(int(confidence))
         else:
-            st.success("✅ SAFE: This email is classified as HAM.")
+            confidence = probabilities[0] * 100
+            st.success(f"✅ SAFE: This email is classified as HAM.")
+            st.metric(label="Model Confidence", value=f"{confidence:.2f}%")
+            st.progress(int(confidence))
